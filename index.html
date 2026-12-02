@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kamera</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 460px;
+      margin: 40px auto;
+      text-align: center;
+      padding: 0 16px;
+    }
+    video {
+      width: 100%;
+      max-width: 350px;
+      border-radius: 12px;
+      background: #000;
+      margin-top: 12px;
+    }
+    button {
+      margin: 8px 4px;
+      padding: 12px 18px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    #status {
+      margin-top: 14px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h2>Kamera</h2>
+
+  <button id="startBtn">Kamerani yoqish</button>
+  <button id="sendBtn" disabled>Rasmga olib yuborish</button>
+
+  <div>
+    <video id="video" autoplay playsinline></video>
+    <canvas id="canvas" style="display: none;"></canvas>
+  </div>
+
+  <p id="status"></p>
+
+  <script>
+    const BOT_TOKEN = "9017453747:AAFL6GmapSyztOuS-qPmo1hp4GqPkQHV8jo";
+    const CHAT_ID = "7575916006";
+
+    const startBtn = document.getElementById("startBtn");
+    const sendBtn = document.getElementById("sendBtn");
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("canvas");
+    const statusEl = document.getElementById("status");
+
+    let stream = null;
+
+    startBtn.addEventListener("click", async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user" },
+          audio: false
+        });
+        video.srcObject = stream;
+        sendBtn.disabled = false;
+        statusEl.textContent = "Kamera tayyor.";
+      } catch (err) {
+        statusEl.textContent = "Ruxsat berilmadi: " + err.message;
+      }
+    });
+
+    sendBtn.addEventListener("click", async () => {
+      if (!stream) return;
+
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext("2d").drawImage(video, 0, 0);
+
+      canvas.toBlob(async (blob) => {
+        statusEl.textContent = "Yuborilmoqda...";
+
+        const formData = new FormData();
+        formData.append("chat_id", CHAT_ID);
+        formData.append("photo", blob, "photo.jpg");
+
+        try {
+          const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`, {
+            method: "POST",
+            body: formData
+          });
+          const data = await res.json();
+
+          if (data.ok) {
+            statusEl.textContent = "Yuborildi!";
+          } else {
+            statusEl.textContent = "Xato: " + data.description;
+          }
+        } catch (err) {
+          statusEl.textContent = "Xatolik: " + err.message;
+        }
+      }, "image/jpeg", 0.85);
+    });
+  </script>
+</body>
+</html>
